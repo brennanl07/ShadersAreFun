@@ -4,9 +4,9 @@
 #include <fstream>
 #include <iostream>
 
-#include "glad/glad.h"
+#include <glad/glad.h>
 
-ShaderInfo::ShaderInfo(ShaderType type, std::string path)
+ShaderInfo::ShaderInfo(ShaderType type, const std::string& path)
 {
     this->type = type;
     this->path = path;
@@ -39,6 +39,7 @@ Shader::Shader(std::initializer_list<ShaderInfo> shaderInfos)
 
     GLint success = 0;
     // BUG: When switching the vert path for the frag path and vice versa, this seg faults!
+    //  
     //  Maybe glIsShader could prevent glGetProgramiv from segfaulting?
     //  (though this is on a very small scale, querying opengl state can lead to lower performance)
     glGetProgramiv(programId, GL_LINK_STATUS, &success);
@@ -62,30 +63,44 @@ Shader::Shader(std::initializer_list<ShaderInfo> shaderInfos)
     this->initialize_uniforms();
 }
 
-PipelineShader::PipelineShader(const std::string& vertexPath, const std::string& fragmentPath)
-    : pipelineShader({
+//         ShaderInfo(ShaderType::VERTEX, vertexPath),
+//         ShaderInfo(ShaderType::FRAGMENT, fragmentPath)
+Shader Shader::create_pipeline(const std::string &vertexPath, const std::string &fragmentPath)
+{
+    return Shader({
         ShaderInfo(ShaderType::VERTEX, vertexPath),
         ShaderInfo(ShaderType::FRAGMENT, fragmentPath)
-    })
-{}
-
-ComputeShader::ComputeShader(const std::string& computePath) 
-    : computeShader({
-        ShaderInfo(ShaderType::COMPUTE, computePath)
-    })
-{}
-
-void ComputeShader::dispatch_indirect()
+    });
+}
+Shader Shader::create_compute(const std::string &computePath)
 {
-    computeShader.use();
-    glDispatchComputeIndirect(0);
+    return Shader({ ShaderInfo(ShaderType::COMPUTE, computePath) });
 }
 
-void ComputeShader::dispatch(int32_t x, int32_t y, int32_t z)
-{
-    computeShader.use();
-    glDispatchCompute(x, y, z);
-}
+// PipelineShader::PipelineShader(const std::string& vertexPath, const std::string& fragmentPath)
+//     : pipelineShader({
+//         ShaderInfo(ShaderType::VERTEX, vertexPath),
+//         ShaderInfo(ShaderType::FRAGMENT, fragmentPath)
+//     })
+// {}
+
+// ComputeShader::ComputeShader(const std::string& computePath) 
+//     : computeShader({
+//         ShaderInfo(ShaderType::COMPUTE, computePath)
+//     })
+// {}
+
+// void ComputeShader::dispatch_indirect()
+// {
+//     computeShader.use();
+//     glDispatchComputeIndirect(0);
+// }
+
+// void ComputeShader::dispatch(int32_t x, int32_t y, int32_t z)
+// {
+//     computeShader.use();
+//     glDispatchCompute(x, y, z);
+// }
 
 GLuint Shader::compile_shader_from_path(ShaderType shaderType, const char* path)
 {
@@ -203,6 +218,15 @@ const std::string& Shader::get_shader_type_string(ShaderType shaderType)
 //         glNamedStringARB(GL_SHADER_INCLUDE_ARB, includeString.length(), includeString.c_str(), source.length(), source.c_str());
 //     }
 // }
+
+void Shader::use()
+{
+    // if (Shader::s_activeProgramId != programId)
+    // {
+    // }
+    Shader::s_activeProgramId = programId;
+    glUseProgram(programId);
+}
 
 
 Shader::Uniform Shader::get_uniform_from_name(const std::string &name) const

@@ -1,9 +1,11 @@
 #include "main.hpp"
 
-#include "./glprogram/shader.hpp"
 #include <fstream>
 
-int main()
+#include "glprogram/shader.hpp"
+#include "glprogram/texture.hpp"
+
+int32_t main()
 {
     std::cout << "ShadersAreFun starting!" << std::endl;
     if (!glfwInit()) {
@@ -37,83 +39,49 @@ int main()
 
     glViewport(0, 0, 800, 600);
 
-    // unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    // std::string vertexShaderSource = read_file("./assets/shaders/shader.vert");
-    // const char* vertexShaderSourceC = vertexShaderSource.c_str();
-    // glShaderSource(vertexShader, 1, &vertexShaderSourceC, NULL);
+    Shader pipelineShader = Shader::create_pipeline("./assets/shaders/shader.vert", "./assets/shaders/shader.frag");
+    Texture boxTexture = Texture("./assets/images/container.jpg");
 
-    // unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    // std::string fragmentShaderSource = read_file("./assets/shaders/shader.frag");
-    // const char* fragmentShaderSourceC = fragmentShaderSource.c_str();
-    // glShaderSource(fragmentShader, 1, &fragmentShaderSourceC, NULL);
-
-    // int success;
-    // char infoLog[512];
-
-    // glCompileShader(vertexShader);
-    // glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
-    // if(!success)
-    // {
-    //     glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
-    //     std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
-    // }
-
-    // glCompileShader(fragmentShader);
-    // glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
-    // if(!success)
-    // {
-    //     glGetShaderInfoLog(fragmentShader, 512, NULL, infoLog);
-    //     std::cout << "ERROR::SHADER::FRAGMENT::COMPILATION_FAILED\n" << infoLog << std::endl;
-    // }
-
-    // int32_t infoLogLength;
-    // glGetShaderiv(fragmentShader, GL_INFO_LOG_LENGTH, &infoLogLength);
-    // std::cout << infoLogLength << std::endl;
-
-    // unsigned int shaderProgram = glCreateProgram();
-    // glAttachShader(shaderProgram, vertexShader);
-    // glAttachShader(shaderProgram, fragmentShader);
-    // glLinkProgram(shaderProgram);
-
-    // glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
-    // if(!success) {
-    //     glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
-    //     std::cout << "ERROR::SHADER::PROGRAM::COMPILATION_FAILED\n" << infoLog << std::endl;
-    // }
-
-    // glDeleteShader(vertexShader);
-    // glDeleteShader(fragmentShader);
-
-    PipelineShader pipelineShader = PipelineShader("./assets/shaders/shader.vert", "./assets/shaders/shader.frag");
-
-    float vertices[] = {
-         0.5f,  0.5f, 0.0f,  // top right
-         0.5f, -0.5f, 0.0f,  // bottom right
-        -0.5f, -0.5f, 0.0f,  // bottom left
-        -0.5f,  0.5f, 0.0f   // top left 
+    GLfloat vertices[] = {
+        //  1.0f,  1.0f, 1.0f,  1.0f,  1.0f, 1.0f,  // top right
+        //  1.0f, -1.0f, 1.0f,  1.0f, -1.0f, 1.0f,  // bottom right
+        // -1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f,  // bottom left
+        // -1.0f,  1.0f, 1.0f, -1.0f,  1.0f, 1.0f,  // top left
+        // positions         // colors           // texture coords
+         0.5f,  0.5f, 0.0f,  1.0f, 0.0f, 0.0f,  1.0f, 1.0f,   // top right
+         0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f,  1.0f, 0.0f,   // bottom right
+        -0.5f, -0.5f, 0.0f,  0.0f, 0.0f, 1.0f,  0.0f, 0.0f,   // bottom left
+        -0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 0.0f,  0.0f, 1.0f    // top left 
     };
-    unsigned int indices[] = {  // note that we start from 0!
+    GLuint indices[] = {  // note that we start from 0!
         0, 1, 3,   // first triangle
         1, 2, 3    // second triangle
     };
 
-    unsigned int EBO;
+    // Vertex Array Object
+    GLuint VAO;
+    glGenVertexArrays(1, &VAO);
+    glBindVertexArray(VAO);
+
+    // Vertex Buffer Object
+    GLuint VBO;
+    glGenBuffers(1, &VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    // Element Buffer Object
+    GLuint EBO;
     glGenBuffers(1, &EBO);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
-    unsigned int VBO;
-    glGenBuffers(1, &VBO);
-
-    unsigned int VAO;
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
+    glEnableVertexAttribArray(2);
+    
 
     while (!glfwWindowShouldClose(window))
     {
@@ -123,13 +91,18 @@ int main()
         // glClearColor(1,1,1, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // glUseProgram(shaderProgram);
-        pipelineShader.get_shader().use();
-        pipelineShader.get_shader().set_uniform("ourColor", glm::vec3(1.0, 1.0, 0.1));
+        pipelineShader.use();
+        // pipelineShader.set_uniform("ourColor", glm::vec3(1.0, 1.0, 0.1));
+
+        boxTexture.bind(0);
+
         glBindVertexArray(VAO);
-        
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        // Reset bound vertex array
+        glBindVertexArray(0);
 
         glfwSwapBuffers(window);
         glfwPollEvents();    
